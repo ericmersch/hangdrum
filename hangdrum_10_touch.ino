@@ -12,10 +12,9 @@
 // Audio
 // I2S Pin Definitions for ESP32-S3
 #define I2S_NUM       I2S_NUM_0
-#define I2S_BCK_IO    1//5
-#define I2S_DO_IO     2//4
-#define I2S_WS_IO     3//6
-
+#define I2S_BCK_IO    4 // bit clock
+#define I2S_WS_IO     6 // Word select
+#define I2S_DO_IO     5 // Data out
 
 // Sample rate and wave parameters
 const int SAMPLE_RATE = 8000; //samples per seconds
@@ -107,6 +106,27 @@ void gotTouch9() {
 }
 
 void i2s_install() {
+
+    // Built-in DACs are only supported on I2S_NUM_0 on classic ESP32
+  i2s_config_t i2s_config = {
+    .mode = i2s_mode_t(I2S_MODE_MASTER | I2S_MODE_TX | I2S_MODE_DAC_BUILT_IN),
+    .sample_rate = SAMPLE_RATE,
+    .bits_per_sample = I2S_BITS_PER_SAMPLE_16BIT, // Built-in DAC reads top 8 bits
+    .channel_format = I2S_CHANNEL_FMT_ONLY_LEFT,
+    .communication_format = I2S_COMM_FORMAT_STAND_MSB,
+    .intr_alloc_flags = 0,
+    .dma_buf_count = 8,
+    .dma_buf_len = DMA_BUF_LEN,
+    .use_apll = false,
+    .tx_desc_auto_clear = true,
+    .fixed_mclk = 0
+  };
+
+  i2s_driver_install(I2S_NUM_0, &i2s_config, 0, NULL);
+  // Enable both DAC channels: GPIO 25 (RIGHT) and GPIO 26 (LEFT)
+  i2s_set_dac_mode(I2S_DAC_CHANNEL_BOTH_EN);
+
+  /*
   // Set up I2S Processor configuration for TX only
   const i2s_config_t i2s_config = {
     .mode = i2s_mode_t(I2S_MODE_MASTER | I2S_MODE_TX),
@@ -121,6 +141,7 @@ void i2s_install() {
   };
 
   i2s_driver_install(I2S_NUM, &i2s_config, 0, NULL);
+  */
 }
 
 void i2s_setpin() {
